@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgentDriftRadar — Schema Drift & Breaking-Change Watchdog for AI Agent Interfaces</title>
+  <meta name="description" content="AgentDriftRadar monitors AI agent interfaces (APIs, MCP servers, CLIs) for schema drift and breaking changes. Track Stripe, Notion, Resend, Brave Search, Tavily, Linear, Slack, Supabase, GitHub, OpenAI, AWS, SendGrid, Discord and more. Get before/after diffs, agent impact, mitigation steps, and a local watchlist with smoke-test exports.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://agentdriftradar.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AgentDriftRadar — Schema Drift & Breaking-Change Watchdog for AI Agent Interfaces">
+  <meta property="og:description" content="Reliability watchdog for AI agent APIs, MCP servers, and CLIs. Detect schema drift, breaking changes, and degradation before your agents fail silently.">
+  <meta property="og:url" content="https://agentdriftradar.app/">
+  <meta property="og:site_name" content="AgentDriftRadar">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AgentDriftRadar — Schema Drift & Breaking-Change Watchdog">
+  <link rel="preconnect" href="https://agentnexus.app">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- JSON-LD: WebApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "AgentDriftRadar",
+    "applicationCategory": "DeveloperTool",
+    "applicationSuite": "AI Agent Observability",
+    "url": "https://agentdriftradar.app/",
+    "description": "A reliability, schema-drift, and breaking-change watchdog dashboard for AI agent interfaces (APIs, MCP servers, and CLIs).",
+    "featureList": [
+      "Live drift dashboard with KPI counters",
+      "Schema-drift and breaking-change feed for agent-friendly tools",
+      "Side-by-side JSON diff viewer (Before vs After)",
+      "Client-side watchlist saved to localStorage",
+      "Export JSON, Markdown checklist, and curl smoke-test snippets",
+      "Optional live discovery probe via Agent Nexus"
+    ],
+    "operatingSystem": "Web",
+    "audience": { "@type": "Audience", "audienceType": "AI agent developers" },
+    "provider": { "@type": "Organization", "name": "AgentDriftRadar" },
+    "sameAs": []
+  }
+  </script>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-wrap">
+      <h2 class="site-title">
+        <span class="mark">ADR</span>
+        AgentDriftRadar
+      </h2>
+      <p class="site-dek">Schema drift &amp; breaking-change watchdog for AI agent APIs, MCP servers &amp; CLIs.</p>
+      <div class="chip-row">
+        <span class="chip chip--active" data-value="ALL">All interfaces</span>
+        <span class="chip" data-value="API">API</span>
+        <span class="chip" data-value="MCP">MCP</span>
+        <span class="chip" data-value="CLI">CLI</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn--primary btn--full" onclick="window.AgentDriftRadar.toggleWatchlist && document.getElementById('watchlist-section').scrollIntoView({behavior:'smooth'})">Open watchlist</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Hero + KPI Bar -->
+    <section id="hero-kpi" aria-label="Live status dashboard">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Live status &amp; drift dashboard</p>
+          <h1 class="display-1">AgentDriftRadar</h1>
+          <p class="body-sm">Real-time monitoring of schema drift, degradation, and breaking changes across the interfaces your agents depend on.</p>
+        </div>
+      </div>
+      <div class="kpi-section">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Monitored interfaces</span>
+            <span class="kpi-value" id="kpi-total">0</span>
+            <span class="kpi-note">APIs, MCP servers &amp; CLIs</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Healthy</span>
+            <span class="kpi-value" id="kpi-healthy">0</span>
+            <span class="kpi-delta kpi-delta--up">▲ stable</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Schema drift detected</span>
+            <span class="kpi-value" id="kpi-drift">0</span>
+            <span class="kpi-delta kpi-delta--down">▼ review</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Degraded / outage</span>
+            <span class="kpi-value" id="kpi-breaking">0</span>
+            <span class="kpi-delta kpi-delta--down">▼ act now</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search + filters -->
+    <section id="filters" aria-label="Search and filter drift events">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="search-input" class="search-input" placeholder="Search tools, change types, summaries&#8230;" aria-label="Search drift events">
+      </div>
+      <div class="filter-bar" id="filter-type">
+        <span class="chip chip--active" data-value="ALL">ALL</span>
+        <span class="chip" data-value="API">API</span>
+        <span class="chip" data-value="MCP">MCP</span>
+        <span class="chip" data-value="CLI">CLI</span>
+      </div>
+      <div class="filter-bar" id="filter-status">
+        <span class="chip chip--active" data-value="All">All</span>
+        <span class="chip" data-value="Healthy">Healthy</span>
+        <span class="chip" data-value="Drift">Drift</span>
+        <span class="chip" data-value="Breaking">Breaking</span>
+      </div>
+    </section>
+
+    <!-- Drift & Change Log Feed -->
+    <section class="feed-section" aria-label="Drift event feed">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Drift &amp; change log</p>
+          <h2 class="h2">Recent interface changes</h2>
+          <p class="caption">Click any entry to open the before/after diff, agent impact, and mitigation steps.</p>
+        </div>
+      </div>
+      <div class="feed-list" id="feed"></div>
+      <div class="feed-empty" id="feed-empty" hidden>
+        <p class="caption">No events match your current filters and search.</p>
+      </div>
+    </section>
+
+    <!-- Watchlist / Alert Checklist Builder -->
+    <section id="watchlist-section" class="watchlist-section" aria-label="My watchlist">
+      <div class="section-head watchlist-head">
+        <div>
+          <p class="section-kicker">My watchlist</p>
+          <h2 class="h2">Pinned interfaces</h2>
+          <p class="caption">Pin up to 5 tools. Saved in your browser (localStorage). Export a monitoring checklist or curl smoke tests before deploying an agent.</p>
+        </div>
+        <span class="watchlist-count tabular" id="watchlist-count">0</span>
+      </div>
+      <div class="watchlist-list" id="watchlist-list"></div>
+      <div class="watchlist-empty" id="watchlist-empty" hidden>
+        <p class="caption">Your watchlist is empty. Click a feed item to open its detail, then pin it.</p>
+      </div>
+      <div class="watchlist-actions">
+        <button class="btn btn--primary btn--full" id="export-json">Export JSON checklist</button>
+        <button class="btn btn--quiet btn--full" id="export-md">Export Markdown checklist</button>
+        <button class="btn btn--quiet btn--full" id="export-curl">Export curl smoke tests</button>
+      </div>
+    </section>
+
+    <!-- Optional Live Discovery Check -->
+    <section id="discovery" class="discovery-section" aria-label="Optional live discovery">
+      <div class="discovery-card">
+        <div class="discovery-head">
+          <span class="dot dot--healthy" style="width:10px;height:10px;"></span>
+          <span class="discovery-title">Optional live discovery check</span>
+        </div>
+        <p class="discovery-note">Probe via Agent Nexus to check whether a tool or domain is indexed in the public discovery catalog. Falls back gracefully if the endpoint is unreachable — your local dataset stays fast and reliable.</p>
+        <div class="discovery-field">
+          <input type="search" id="discovery-input" class="discovery-input" placeholder="e.g. Stripe API, Notion MCP server">
+          <button class="btn btn--primary" id="discovery-btn">Probe via Agent Nexus</button>
+        </div>
+        <div class="discovery-result" id="discovery-result">Enter a query above to probe the discovery catalog.</div>
+      </div>
+    </section>
+
+    <!-- Editorial section (anti-thin-content) -->
+    <section id="editorial" class="editorial-section" aria-label="Editorial guides">
+      <div class="section-head">
+        <p class="section-kicker">Engineering guides</p>
+        <h2 class="h2">Understanding silent schema drift in agent workflows</h2>
+      </div>
+      <div class="editorial-grid">
+        <article class="article-card">
+          <span class="article-kicker">Concept</span>
+          <h3 class="h3 article-title">What Is Silent Schema Drift in AI Agent Workflows?</h3>
+          <p class="article-body">Schema drift happens when a provider changes an API response shape, header requirement, pagination cursor, or tool name without a breaking version bump. Unlike an outage, the endpoint still returns 200 OK — so uptime checks stay green — but autonomous agents reading specific fields silently receive <code>undefined</code> or legacy types and keep executing with bad data.</p>
+          <a href="#feed" class="article-read">See live drift feed <span aria-hidden="true">▸</span></a>
+        </article>
+        <article class="article-card">
+          <span class="article-kicker">Hardening</span>
+          <h3 class="h3 article-title">How to Harden Tool-Calling Agents Against Unannounced API Changes</h3>
+          <p class="article-body">Pin provider API versions in your HTTP client headers, assert response shapes with a local JSON schema before inserting data into agent context, treat cursors as opaque tokens, respect <code>Retry-After</code> and <code>X-RateLimit-Remaining</code>, and refresh MCP <code>tools/list</code> definitions at agent startup rather than only at deploy time.</p>
+          <a href="#watchlist" class="article-read">Build your watchlist <span aria-hidden="true">▸</span></a>
+        </article>
+        <article class="article-card">
+          <span class="article-kicker">Observability</span>
+          <h3 class="h3 article-title">Why Monitoring MCP Servers and CLIs Differs from Standard Uptime Checks</h3>
+          <p class="article-body">MCP servers expose dynamic tool catalogs that can rename or remove tools between calls; CLIs change output formatting and continuation-token encodings. Neither is captured by an HTTP uptime probe. AgentDriftRadar records the exact before/after schema so you can harden retries, fallbacks, and migration steps per interface type.</p>
+          <a href="#discovery" class="article-read">Try live discovery <span aria-hidden="true">▸</span></a>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ (FAQPage JSON-LD) -->
+    <section id="faq" class="faq-section" aria-label="Frequently asked questions">
+      <div class="section-head">
+        <p class="section-kicker">FAQ</p>
+        <h2 class="h2">Frequently asked questions</h2>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <p class="faq-q">What counts as schema drift for an AI agent?</p>
+          <p class="faq-a">Any change to a response shape, header, pagination cursor, field name, or tool name that makes an agent&rsquo;s cached tool-calling schema stale — even when the endpoint still returns HTTP 200.</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Why don&rsquo;t standard uptime checks catch this?</p>
+          <p class="faq-a">Uptime checks verify availability, not data shape. A deprecated field still returns successfully, so the agent fails silently downstream instead of surfacing a clear error.</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Which interface types are monitored?</p>
+          <p class="faq-a">REST and GraphQL APIs, MCP servers, and CLIs — each with different failure modes (header auth, dynamic tool catalogs, output formatting and continuation tokens).</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">How is the watchlist saved?</p>
+          <p class="faq-a">Locally in your browser via <code>localStorage</code>. Nothing is sent to a server unless you choose to probe the optional Agent Nexus discovery endpoint.</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Can I export smoke tests?</p>
+          <p class="faq-a">Yes. Export a JSON checklist, a Markdown checklist, or a shell script with <code>curl</code> smoke tests per pinned tool type to verify endpoints before deploying an agent.</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Is the live discovery probe required?</p>
+          <p class="faq-a">No. It&rsquo;s optional. The dashboard runs entirely on a fast local dataset. The probe only queries <code>https://agentnexus.app/api/public/discover</code> when you explicitly click it, with graceful fallback if the endpoint is unreachable.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-note">&copy; 2026 AgentDriftRadar. Static reliability watchdog for AI agent interfaces. No backend, no tracking.</p>
+      <p class="footer-note">Interfaces monitored: Stripe &middot; Notion &middot; Resend &middot; Brave Search &middot; Tavily &middot; Linear &middot; Slack &middot; Supabase &middot; GitHub &middot; OpenAI &middot; AWS &middot; SendGrid &middot; Discord.</p>
+    </div>
+  </footer>
+
+  <!-- Diff Viewer Modal -->
+  <div class="modal" id="diff-modal" aria-hidden="true" aria-modal="true" role="dialog" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title" class="modal-title">Tool detail</h3>
+          <div class="caption" id="modal-change-type" style="margin-top:var(--space-4);"></div>
+          <p id="modal-last-checked" class="caption" style="margin-top:var(--space-4);"></p>
+        </div>
+        <button class="modal-close" id="modal-close" aria-label="Close detail">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-summary" class="diff-intro"></p>
+        <div id="no-diff-state" class="no-diff">
+          <div class="dot dot--healthy" style="width:40px;height:40px;box-shadow:none;border-radius:var(--radius-lg);background:var(--surface-strong);border:1px solid var(--hairline);"></div>
+          <p class="caption">No schema drift detected for this interface.</p>
+        </div>
+        <div id="diff-wrap" class="diff-wrap">
+          <div class="diff-side">
+            <div class="diff-label">Before</div>
+            <pre class="diff-json" id="diff-before"></pre>
+          </div>
+          <div class="diff-side">
+            <div class="diff-label">After</div>
+            <pre class="diff-json" id="diff-after"></pre>
+          </div>
+        </div>
+        <div class="diff-note">
+          <h4>Why autonomous agents fail silently on this change</h4>
+          <p id="why-agents-fail"></p>
+          <h4 style="margin-top:var(--space-16);">Mitigation steps</h4>
+          <ul id="mitigation-list"></ul>
+          <h4 style="margin-top:var(--space-16);">Retry rules</h4>
+          <ul id="retry-list"></ul>
+        </div>
+        <p id="modal-impact" class="caption" style="margin-top:var(--space-12);"></p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
