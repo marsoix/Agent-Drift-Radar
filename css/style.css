@@ -165,7 +165,7 @@ ul, ol { list-style: none; }
   justify-content: center;
   margin-bottom: var(--space-8);
 }
-.header-actions { width: 100%; display: flex; justify-content: center; }
+.header-actions { display: flex; justify-content: center; align-items: center; }
 
 .container {
   max-width: 900px;

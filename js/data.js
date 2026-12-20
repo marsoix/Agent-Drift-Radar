@@ -98,8 +98,8 @@ const driftEvents = [
     ],
     retryRules: 'On `422`, reset pagination to page 1 and alert; do not retry with the malformed cursor.',
     beforeAfter: {
-      before: { data: [...], next_cursor: 'eyJpZCI6ImltYWlsXzEyMyJ9' },
-      after: { data: [...], next_cursor: 'eyJpZCI6ImltYWlsXzEyMyIsInYiOjJ9' }
+      before: { data: [{ id: 'email_123' }], next_cursor: 'eyJpZCI6ImltYWlsXzEyMyJ9' },
+      after: { data: [{ id: 'email_123' }], next_cursor: 'eyJpZCI6ImltYWlsXzEyMyIsInYiOjJ9' }
     }
   },
   {
@@ -144,7 +144,7 @@ const driftEvents = [
     ],
     retryRules: 'Honor `Retry-After` on `429`; back off exponentially with jitter; surface quota exhaustion to the user rather than failing silently.',
     beforeAfter: {
-      before: { headers: { 'X-RateLimit-Limit': '1000', 'X-RateLimit-Remaining': '998' }, data: { results: [...] } },
+      before: { headers: { 'X-RateLimit-Limit': '1000', 'X-RateLimit-Remaining': '998' }, data: { results: [{ title: 'LLM tool use' }] } },
       after: { headers: { 'X-RateLimit-Limit': '100', 'X-RateLimit-Remaining': '0' }, status: 429, error: { message: 'Rate limit exceeded' } }
     }
   },
@@ -230,9 +230,9 @@ const driftEvents = [
       'Pin the `gh` version in agent Docker images.',
       'Validate parsed output against a JSON schema before acting.'
     ],
-    retryRules: 'Retry once with `--jq '.[]'` if output is not valid JSON; alert on repeated parse failures.',
+    retryRules: "Retry once with `--jq '.[]'` if output is not valid JSON; alert on repeated parse failures.",
     beforeAfter: {
-      before: { command: 'gh api repos/owner/repo/pulls', output: '[{\"number\":42,\"title\":\"Fix auth\"}]' },
+      before: { command: 'gh api repos/owner/repo/pulls', output: "[{\"number\":42,\"title\":\"Fix auth\"}]" },
       after: { command: 'gh api repos/owner/repo/pulls', output: '[\n  {\n    "number": 42,\n    "title": "Fix auth"\n  }\n]' }
     }
   },
@@ -320,8 +320,8 @@ const driftEvents = [
     ],
     retryRules: 'If a page returns zero records but more are expected, re-fetch with `--starting-after` from the last known ID.',
     beforeAfter: {
-      before: { command: 'stripe customers list --starting-after cus_123', data: [...] },
-      after: { command: 'stripe customers list --starting-after eyJpZCI6ImN1c18xMjMifQ', data: [...] }
+      before: { command: 'stripe customers list --starting-after cus_123', data: [{ id: 'cus_123' }] },
+      after: { command: 'stripe customers list --starting-after eyJpZCI6ImN1c18xMjMifQ', data: [{ id: 'cus_123' }] }
     }
   },
   {
